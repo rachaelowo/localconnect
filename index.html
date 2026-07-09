@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalConnect | Local Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+  <nav class="topbar">
+    <a class="brand" href="index.html">LocalConnect</a>
+    <button class="menu-toggle" type="button" data-menu-toggle>Menu</button>
+    <div class="nav-panel" data-nav-panel>
+      <a href="services.html">Providers</a>
+      <a href="index.html#how">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a class="btn ghost" href="login.html">Log in</a>
+      <a class="btn primary" href="login.html?mode=register">Sign up</a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Trusted help across the GTA</p>
+        <h1>Book local services without the back-and-forth.</h1>
+        <p>Find vetted cleaners, tutors, lawn pros, photographers, movers, and tech helpers near you. Search, compare, book, and manage everything locally in your browser.</p>
+        <form class="hero-search" data-home-search>
+          <input name="q" type="search" placeholder="What do you need?" autocomplete="off">
+          <select name="location" aria-label="Location">
+            <option>Mississauga, ON</option>
+            <option>Toronto, ON</option>
+            <option>Brampton, ON</option>
+            <option>Etobicoke, ON</option>
+          </select>
+          <button class="btn primary" type="submit">Search</button>
+        </form>
+        <div class="quick-links" aria-label="Popular services">
+          <a href="services.html?category=Cleaning">Cleaning</a>
+          <a href="services.html?category=Tutoring">Tutoring</a>
+          <a href="services.html?category=Pet%20Care">Pet care</a>
+          <a href="services.html?category=Photography">Photography</a>
+        </div>
+      </div>
+      <div class="hero-media">
+        <img src="https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=900&q=80" alt="A tidy living room prepared for a home cleaning service">
+        <div class="availability-panel">
+          <strong>Next opening</strong>
+          <span data-next-opening>Today at 2:00 PM</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight">
+      <div class="section-heading">
+        <p class="eyebrow">Popular categories</p>
+        <h2>Start with the service you need.</h2>
+      </div>
+      <div class="category-grid" data-category-grid></div>
+    </section>
+
+    <section class="section contrast">
+      <div class="section-heading">
+        <p class="eyebrow">Featured providers</p>
+        <h2>Highly rated help nearby.</h2>
+      </div>
+      <div class="provider-grid three" data-featured-providers></div>
+    </section>
+
+    <section class="section split" id="how">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2>Choose, book, relax.</h2>
+      </div>
+      <div class="steps">
+        <div><span>1</span><strong>Search locally</strong><p>Filter by category, price, rating, and availability.</p></div>
+        <div><span>2</span><strong>Pick a provider</strong><p>Compare services, reviews, and verified experience.</p></div>
+        <div><span>3</span><strong>Confirm the job</strong><p>Your booking is saved to your local dashboard instantly.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>LocalConnect</span>
+    <a href="services.html">Providers</a>
+    <a href="login.html?mode=register">Join as provider</a>
+    <a href="dashboard.html">Dashboard</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

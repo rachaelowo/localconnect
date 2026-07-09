@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Provider | LocalConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="provider">
+  <nav class="topbar">
+    <a class="brand" href="index.html">LocalConnect</a>
+    <button class="menu-toggle" type="button" data-menu-toggle>Menu</button>
+    <div class="nav-panel" data-nav-panel>
+      <a href="services.html">Providers</a>
+      <a href="index.html#how">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a class="btn ghost" href="login.html">Log in</a>
+      <a class="btn primary" href="login.html?mode=register">Sign up</a>
+    </div>
+  </nav>
+
+  <main class="profile-page">
+    <a class="back-link" href="services.html">Back to services</a>
+    <section class="profile-layout">
+      <div>
+        <div class="profile-hero">
+          <img data-provider-image alt="">
+          <div>
+            <p class="eyebrow" data-provider-category></p>
+            <h1 data-provider-name></h1>
+            <p class="profile-meta" data-provider-meta></p>
+            <p class="format-note" data-provider-format></p>
+            <p data-provider-bio></p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h2>Services</h2>
+          <div class="service-list" data-provider-services></div>
+        </section>
+
+        <section class="panel">
+          <h2>Reviews</h2>
+          <div class="review-summary" data-review-summary></div>
+          <div class="review-list" data-review-list></div>
+        </section>
+      </div>
+
+      <aside class="booking-widget">
+        <p class="eyebrow">Book this provider</p>
+        <h2 data-widget-price></h2>
+        <label>Service
+          <select data-widget-service></select>
+        </label>
+        <label data-widget-format-field class="hidden">Session format
+          <select data-widget-format>
+            <option>Online</option>
+            <option>In person</option>
+          </select>
+        </label>
+        <label>Date
+          <input data-widget-date type="date">
+        </label>
+        <div class="mini-calendar compact" data-widget-calendar></div>
+        <label>Time
+          <select data-widget-time>
+            <option>9:00 AM</option>
+            <option>11:00 AM</option>
+            <option>2:00 PM</option>
+            <option>4:00 PM</option>
+            <option>6:00 PM</option>
+          </select>
+        </label>
+        <button class="btn primary wide" type="button" data-provider-book>Continue to book</button>
+        <button class="btn secondary wide" type="button" data-save-provider>Save provider</button>
+        <p class="fine-print">No payment is collected in this local demo.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

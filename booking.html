@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Service | LocalConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="booking">
+  <nav class="topbar simple">
+    <a class="brand" href="index.html">LocalConnect</a>
+    <a class="btn secondary" href="services.html">Providers</a>
+  </nav>
+
+  <main class="booking-page">
+    <section class="booking-layout">
+      <form class="booking-form panel" data-booking-form>
+        <p class="eyebrow">Booking request</p>
+        <h1>Confirm your service details.</h1>
+        <div class="form-grid two">
+          <label>Provider
+            <select name="providerId" data-booking-provider required></select>
+          </label>
+          <label>Service
+            <select name="serviceName" data-booking-service required></select>
+          </label>
+        </div>
+        <label data-format-field class="hidden">Session format
+          <select name="sessionFormat">
+            <option>Online</option>
+            <option>In person</option>
+          </select>
+        </label>
+        <div class="form-grid two">
+          <label>Date
+            <input name="date" type="date" required>
+          </label>
+          <label>Time
+            <select name="time" required>
+              <option>9:00 AM</option>
+              <option>11:00 AM</option>
+              <option>2:00 PM</option>
+              <option>4:00 PM</option>
+              <option>6:00 PM</option>
+            </select>
+          </label>
+        </div>
+        <div class="mini-calendar" data-booking-calendar></div>
+        <div class="form-grid two">
+          <label>Your name
+            <input name="customerName" type="text" placeholder="Your full name" required>
+          </label>
+          <label>Email
+            <input name="email" type="email" placeholder="you@example.com" required>
+          </label>
+        </div>
+        <label>Service address
+          <input name="address" type="text" placeholder="Street address, city" required>
+        </label>
+        <label>Notes
+          <textarea name="notes" placeholder="Tell the provider anything helpful"></textarea>
+        </label>
+        <label>Payment preference
+          <select name="paymentMethod" required>
+            <option>Pay after service</option>
+            <option>E-transfer</option>
+            <option>Cash</option>
+            <option>Card payment link</option>
+          </select>
+        </label>
+        <button class="btn primary wide" type="submit">Confirm booking</button>
+      </form>
+
+      <aside class="summary panel">
+        <p class="eyebrow">Summary</p>
+        <h2 data-summary-title>Choose a service</h2>
+        <div data-summary-details></div>
+        <p class="booking-note" data-booking-auth-note>Sign in before confirming so the provider can receive your request.</p>
+        <p class="fine-print">Verified provider accounts can receive requests in their dashboard.</p>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" data-toast hidden></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

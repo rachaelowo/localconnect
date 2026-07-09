@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | LocalConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="admin">
+  <nav class="topbar">
+    <a class="brand" href="index.html">LocalConnect</a>
+    <button class="menu-toggle" type="button" data-menu-toggle>Menu</button>
+    <div class="nav-panel" data-nav-panel>
+      <a href="services.html">Providers</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a class="active" href="admin.html">Admin</a>
+      <button class="btn ghost" type="button" data-signout>Sign out</button>
+    </div>
+  </nav>
+
+  <main class="dashboard">
+    <header class="dashboard-head">
+      <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Provider verification</h1>
+        <p class="role-badge" data-admin-status>Checking access</p>
+      </div>
+      <button class="btn primary" type="button" data-refresh-verifications>Refresh</button>
+    </header>
+
+    <section class="stats-grid hidden" data-admin-content>
+      <div class="stat-card"><span data-admin-stat-pending>0</span><p>Pending</p></div>
+      <div class="stat-card"><span data-admin-stat-approved>0</span><p>Verified</p></div>
+      <div class="stat-card"><span data-admin-stat-rejected>0</span><p>Not verified</p></div>
+      <div class="stat-card"><span data-admin-stat-total>0</span><p>Total requests</p></div>
+    </section>
+
+    <section class="panel hidden" data-admin-content>
+      <div class="panel-top">
+        <h2>Verification requests</h2>
+        <p class="fine-print">Mark providers verified only after reviewing their submitted details.</p>
+      </div>
+      <div class="admin-list" data-admin-verifications></div>
+    </section>
+    <section class="panel" data-admin-denied>
+      <h2>Admin access required</h2>
+      <p class="fine-print">Sign in with an account whose profile role is set to admin.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Providers | LocalConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="services">
+  <nav class="topbar">
+    <a class="brand" href="index.html">LocalConnect</a>
+    <button class="menu-toggle" type="button" data-menu-toggle>Menu</button>
+    <div class="nav-panel" data-nav-panel>
+      <a class="active" href="services.html">Providers</a>
+      <a href="index.html#how">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a class="btn ghost" href="login.html">Log in</a>
+      <a class="btn primary" href="login.html?mode=register">Sign up</a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="search-band">
+      <form class="service-search" data-service-search>
+        <input name="q" type="search" placeholder="Search services or providers">
+        <select name="location" aria-label="Location">
+          <option value="">Any location</option>
+          <option>Mississauga, ON</option>
+          <option>Toronto, ON</option>
+          <option>Brampton, ON</option>
+          <option>Etobicoke, ON</option>
+        </select>
+        <button class="btn primary" type="submit">Search</button>
+      </form>
+    </section>
+
+    <section class="browse-layout">
+      <aside class="filters" aria-label="Service filters">
+        <h2>Filters</h2>
+        <label>Category
+          <select data-filter-category>
+            <option value="">All categories</option>
+          </select>
+        </label>
+        <label>Maximum hourly price
+          <input data-filter-price type="range" min="20" max="120" value="120">
+          <span data-price-label>$120/hr</span>
+        </label>
+        <label>Minimum rating
+          <select data-filter-rating>
+            <option value="0">Any rating</option>
+            <option value="4.5">4.5+</option>
+            <option value="4.8">4.8+</option>
+            <option value="4.9">4.9+</option>
+          </select>
+        </label>
+        <label>Sort
+          <select data-sort>
+            <option value="recommended">Recommended</option>
+            <option value="rating">Highest rated</option>
+            <option value="price-low">Lowest price</option>
+            <option value="price-high">Highest price</option>
+          </select>
+        </label>
+        <button class="btn secondary" type="button" data-clear-filters>Clear filters</button>
+      </aside>
+
+      <section class="results">
+        <div class="results-top">
+          <div>
+            <p class="eyebrow">Providers</p>
+            <h1><span data-result-count>0</span> local providers</h1>
+          </div>
+          <p data-active-summary>Showing trusted providers near you.</p>
+        </div>
+        <div class="pill-row" data-category-pills></div>
+        <div class="provider-grid" data-results></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
