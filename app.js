@@ -378,8 +378,10 @@ const LC = (() => {
 
   async function init() {
     setupMenu();
+    setupThemeToggle();
     await loadPublicProviderProfiles();
     await refreshNavAuth();
+    setupNotifications();
     const page = document.body.dataset.page;
     if (page === 'home') initHome();
     if (page === 'services') initServices();
@@ -393,7 +395,33 @@ const LC = (() => {
   function setupMenu() {
     const toggle = $('[data-menu-toggle]');
     const panel = $('[data-nav-panel]');
-    if (toggle && panel) toggle.addEventListener('click', () => panel.classList.toggle('open'));
+    if (!toggle || !panel) return;
+    const setOpen = open => {
+      panel.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    panel.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('click', event => {
+      if (!panel.classList.contains('open')) return;
+      if (panel.contains(event.target) || toggle.contains(event.target)) return;
+      setOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setOpen(false);
+    });
+  }
+
+  function setupThemeToggle() {
+    $$('[data-theme-toggle]').forEach(button => {
+      button.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('lc_theme', next); } catch (e) { /* storage unavailable */ }
+      });
+    });
   }
 
   async function refreshNavAuth() {
@@ -405,6 +433,7 @@ const LC = (() => {
     panel.querySelectorAll('[data-nav-signout]').forEach(button => button.remove());
     const existingDashboard = panel.querySelector('a[href="dashboard.html"]');
     const existingAdmin = panel.querySelector('a[href="admin.html"]');
+    const notifWrap = $('[data-notif-wrap]', panel);
     if (user.id) {
       if (!existingDashboard) {
         panel.insertAdjacentHTML('beforeend', '<a href="dashboard.html">Dashboard</a>');
@@ -420,11 +449,94 @@ const LC = (() => {
           location.href = 'login.html?force=1';
         });
       }
+      if (notifWrap) notifWrap.hidden = false;
     } else {
       if (document.body.dataset.page !== 'dashboard') existingDashboard?.remove();
       existingAdmin?.remove();
       panel.insertAdjacentHTML('beforeend', '<a class="btn ghost" href="login.html">Log in</a><a class="btn primary" href="login.html?mode=register">Sign up</a>');
+      if (notifWrap) notifWrap.hidden = true;
     }
+  }
+
+  let notifPollTimer = null;
+
+  function setupNotifications() {
+    const wrap = $('[data-notif-wrap]');
+    if (!wrap) return;
+    const toggle = $('[data-notif-toggle]', wrap);
+    const dropdown = $('[data-notif-dropdown]', wrap);
+    const markAllButton = $('[data-notif-mark-all]', wrap);
+    const setOpen = open => {
+      dropdown.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) renderNotifications();
+    };
+    toggle.addEventListener('click', () => setOpen(dropdown.classList.contains('hidden')));
+    document.addEventListener('click', event => {
+      if (dropdown.classList.contains('hidden')) return;
+      if (wrap.contains(event.target)) return;
+      setOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setOpen(false);
+    });
+    markAllButton.addEventListener('click', async () => {
+      await db.markAllNotificationsRead();
+      await renderNotifications();
+    });
+    renderNotifications();
+    if (notifPollTimer) clearInterval(notifPollTimer);
+    notifPollTimer = setInterval(() => {
+      if (!wrap.hidden) renderNotifications();
+    }, 30000);
+  }
+
+  async function renderNotifications() {
+    const wrap = $('[data-notif-wrap]');
+    if (!wrap || wrap.hidden) return;
+    let notifications = [];
+    try {
+      notifications = await db.listNotifications();
+    } catch (error) {
+      console.warn('Could not load notifications:', error.message);
+      return;
+    }
+    const unread = notifications.filter(item => !item.read).length;
+    const badge = $('[data-notif-badge]', wrap);
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    badge.hidden = unread === 0;
+    const list = $('[data-notif-list]', wrap);
+    list.innerHTML = notifications.length ? notifications.map(item => `
+      <button class="notif-row${item.read ? '' : ' unread'}" type="button" data-notif-id="${item.id}">
+        <strong>${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.body)}</span>
+        <time>${formatMessageTime(item.createdAt)}</time>
+      </button>
+    `).join('') : '<div class="notif-empty">No notifications yet.</div>';
+    $$('[data-notif-id]', list).forEach(button => {
+      button.addEventListener('click', async () => {
+        const notification = notifications.find(item => String(item.id) === button.dataset.notifId);
+        if (!notification) return;
+        if (!notification.read) await db.markNotificationRead(notification.id);
+        await renderNotifications();
+        $('[data-notif-dropdown]', wrap)?.classList.add('hidden');
+        $('[data-notif-toggle]', wrap)?.setAttribute('aria-expanded', 'false');
+        if (!notification.bookingId) return;
+        if (document.body.dataset.page === 'dashboard') {
+          openBookingFromNotification(notification.bookingId);
+        } else {
+          location.href = `dashboard.html?bookingId=${encodeURIComponent(notification.bookingId)}`;
+        }
+      });
+    });
+  }
+
+  async function openBookingFromNotification(bookingId) {
+    const user = await db.getUser();
+    const role = normalizeRole(user.role);
+    const bookings = role === 'provider' ? await db.listProviderBookings() : await db.listBookings();
+    const booking = bookings.find(item => String(item.id) === String(bookingId));
+    if (booking) openChat(booking, role === 'provider' ? 'provider' : 'customer');
   }
 
   async function loadPublicProviderProfiles() {
@@ -533,9 +645,11 @@ const LC = (() => {
       q: params.get('q') || '',
       location: params.get('location') || '',
       category: params.get('category') || '',
-      price: 120,
-      rating: 0,
-      sort: 'recommended'
+      minPrice: Number(params.get('minPrice')) || 0,
+      maxPrice: Number(params.get('maxPrice')) || 120,
+      rating: Number(params.get('rating')) || 0,
+      date: params.get('date') || '',
+      sort: params.get('sort') || 'recommended'
     };
     const search = $('[data-service-search]');
     search.q.value = state.q;
@@ -543,44 +657,109 @@ const LC = (() => {
     const categorySelect = $('[data-filter-category]');
     categorySelect.innerHTML += categories.map(category => `<option>${category}</option>`).join('');
     categorySelect.value = state.category;
-    $('[data-filter-price]').value = state.price;
+    $('[data-filter-min-price]').value = state.minPrice;
+    $('[data-filter-max-price]').value = state.maxPrice;
+    $('[data-filter-rating]').value = state.rating;
+    $('[data-filter-date]').min = today();
+    $('[data-filter-date]').value = state.date;
+    $('[data-sort]').value = state.sort;
+    updateRatingLabel(state.rating);
     renderPills(state);
+    syncFiltersToUrl(state);
+
+    const rerender = () => { renderResults(state); syncFiltersToUrl(state); };
+    const debouncedRerender = debounce(rerender, 250);
 
     search.addEventListener('submit', event => {
       event.preventDefault();
       state.q = search.q.value.trim();
       state.location = search.location.value;
-      renderResults(state);
+      rerender();
     });
-    $('[data-filter-price]').addEventListener('input', event => {
-      state.price = Number(event.target.value);
-      renderResults(state);
+    $('[data-filter-min-price]').addEventListener('input', event => {
+      state.minPrice = Number(event.target.value) || 0;
+      debouncedRerender();
     });
-    $('[data-filter-rating]').addEventListener('change', event => {
+    $('[data-filter-max-price]').addEventListener('input', event => {
+      state.maxPrice = Number(event.target.value) || 0;
+      debouncedRerender();
+    });
+    $('[data-filter-rating]').addEventListener('input', event => {
       state.rating = Number(event.target.value);
-      renderResults(state);
+      updateRatingLabel(state.rating);
+      debouncedRerender();
+    });
+    $('[data-filter-date]').addEventListener('change', event => {
+      state.date = event.target.value;
+      rerender();
     });
     $('[data-sort]').addEventListener('change', event => {
       state.sort = event.target.value;
-      renderResults(state);
+      rerender();
     });
     categorySelect.addEventListener('change', event => {
       state.category = event.target.value;
       renderPills(state);
-      renderResults(state);
+      rerender();
     });
     $('[data-clear-filters]').addEventListener('click', () => {
-      Object.assign(state, { q: '', location: '', category: '', price: 120, rating: 0, sort: 'recommended' });
+      Object.assign(state, { q: '', location: '', category: '', minPrice: 0, maxPrice: 120, rating: 0, date: '', sort: 'recommended' });
       search.q.value = '';
       search.location.value = '';
       categorySelect.value = '';
-      $('[data-filter-price]').value = 120;
+      $('[data-filter-min-price]').value = 0;
+      $('[data-filter-max-price]').value = 120;
       $('[data-filter-rating]').value = 0;
+      $('[data-filter-date]').value = '';
       $('[data-sort]').value = 'recommended';
+      updateRatingLabel(0);
       renderPills(state);
-      renderResults(state);
+      rerender();
     });
+    setupFiltersDrawer();
     renderResults(state);
+  }
+
+  function debounce(fn, wait) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
+    };
+  }
+
+  function updateRatingLabel(rating) {
+    const label = $('[data-rating-label]');
+    if (label) label.textContent = rating > 0 ? `${Number(rating).toFixed(1)}+` : 'Any';
+  }
+
+  function syncFiltersToUrl(state) {
+    const query = new URLSearchParams();
+    if (state.q) query.set('q', state.q);
+    if (state.location) query.set('location', state.location);
+    if (state.category) query.set('category', state.category);
+    if (state.minPrice) query.set('minPrice', state.minPrice);
+    if (state.maxPrice && state.maxPrice !== 120) query.set('maxPrice', state.maxPrice);
+    if (state.rating) query.set('rating', state.rating);
+    if (state.date) query.set('date', state.date);
+    if (state.sort && state.sort !== 'recommended') query.set('sort', state.sort);
+    const queryString = query.toString();
+    history.replaceState(null, '', queryString ? `${location.pathname}?${queryString}` : location.pathname);
+  }
+
+  function setupFiltersDrawer() {
+    const filters = $('[data-filters]');
+    const toggle = $('[data-filters-toggle]');
+    const close = $('[data-filters-close]');
+    const backdrop = $('[data-filters-backdrop]');
+    if (!filters || !toggle) return;
+    const setOpen = open => {
+      filters.classList.toggle('open', open);
+      backdrop?.classList.toggle('open', open);
+    };
+    toggle.addEventListener('click', () => setOpen(true));
+    close?.addEventListener('click', () => setOpen(false));
+    backdrop?.addEventListener('click', () => setOpen(false));
   }
 
   function renderPills(state) {
@@ -593,25 +772,28 @@ const LC = (() => {
       $('[data-filter-category]').value = state.category;
       renderPills(state);
       renderResults(state);
+      syncFiltersToUrl(state);
     }));
   }
 
   function renderResults(state) {
-    $('[data-price-label]').textContent = `${money(state.price)}/hr`;
     let results = providers.filter(provider => {
       const q = `${provider.name} ${provider.category} ${provider.title} ${provider.location}`.toLowerCase();
       return (!state.q || q.includes(state.q.toLowerCase()))
         && (!state.location || provider.location === state.location)
         && (!state.category || provider.category === state.category)
-        && provider.price <= state.price
-        && provider.rating >= state.rating;
+        && provider.price >= (state.minPrice || 0)
+        && provider.price <= (state.maxPrice || Infinity)
+        && provider.rating >= state.rating
+        && (!state.date || isProviderAvailableOnDate(provider, state.date));
     });
     if (state.sort === 'rating') results.sort((a, b) => b.rating - a.rating);
     if (state.sort === 'price-low') results.sort((a, b) => a.price - b.price);
     if (state.sort === 'price-high') results.sort((a, b) => b.price - a.price);
     $('[data-result-count]').textContent = results.length;
-    $('[data-active-summary]').textContent = state.q || state.category || state.location
-      ? `Filtered by ${[state.q, state.category, state.location].filter(Boolean).join(', ')}.`
+    const summaryParts = [state.q, state.category, state.location, state.date ? `available ${state.date}` : ''].filter(Boolean);
+    $('[data-active-summary]').textContent = summaryParts.length
+      ? `Filtered by ${summaryParts.join(', ')}.`
       : 'Showing trusted providers near you.';
     $('[data-results]').innerHTML = results.length ? results.map(card).join('') : '<div class="empty">No providers match those filters. Try clearing one filter.</div>';
   }
@@ -659,12 +841,36 @@ const LC = (() => {
       continueToBooking(provider);
     }));
     $('[data-provider-book]').addEventListener('click', () => continueToBooking(provider));
-    $('[data-save-provider]').addEventListener('click', async () => {
+    const saveButton = $('[data-save-provider]');
+    const refreshSaveButtonState = async () => {
       try {
-        await db.saveProvider(provider.id);
-        alert(`${provider.name} was saved to your dashboard.`);
+        const saved = await db.listSavedProviders();
+        const isSaved = saved.some(item => item.providerId === provider.id);
+        saveButton.textContent = isSaved ? 'Remove from saved' : 'Save provider';
+        saveButton.classList.toggle('saved', isSaved);
       } catch (error) {
-        alert(error.message);
+        console.warn('Could not load saved providers:', error.message);
+      }
+    };
+    refreshSaveButtonState();
+    saveButton.addEventListener('click', async () => {
+      try {
+        const saved = await db.listSavedProviders();
+        const isSaved = saved.some(item => item.providerId === provider.id);
+        if (isSaved) {
+          await db.removeSavedProvider(provider.id);
+          showToast(`${provider.name} removed from saved providers.`, {
+            type: 'info',
+            actionLabel: 'Undo',
+            onAction: async () => { await db.saveProvider(provider.id); refreshSaveButtonState(); }
+          });
+        } else {
+          await db.saveProvider(provider.id);
+          showToast(`${provider.name} saved to your dashboard.`, { type: 'success' });
+        }
+        refreshSaveButtonState();
+      } catch (error) {
+        showToast(error.message, { type: 'error' });
       }
     });
   }
@@ -848,7 +1054,7 @@ const LC = (() => {
     const date = $('[data-widget-date]').value;
     const time = $('[data-widget-time]').value;
     if (!isProviderAvailableAt(provider, date, time)) {
-      alert(`${provider.name} is not available at that date and time.`);
+      showToast(`${provider.name} is not available at that date and time.`, { type: 'error' });
       return;
     }
     localStorage.setItem('lc_selected_provider', provider.id);
@@ -1047,7 +1253,7 @@ const LC = (() => {
         await db.signIn(data.email, data.password);
         location.href = returnTo;
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
     $('[data-reset-form]').addEventListener('submit', async event => {
@@ -1055,25 +1261,25 @@ const LC = (() => {
       const email = new FormData(event.currentTarget).get('email');
       try {
         await db.resetPassword(email);
-        alert('Password reset link sent. Open the link in your email, then enter your new password.');
+        showToast('Password reset link sent. Open the link in your email, then enter your new password.', { type: 'success' });
         switchAuth('login');
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
     $('[data-update-password-form]').addEventListener('submit', async event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(event.currentTarget));
       if (data.password !== data.confirmPassword) {
-        alert('Passwords do not match.');
+        showToast('Passwords do not match.', { type: 'error' });
         return;
       }
       try {
         await db.updatePassword(data.password);
-        alert('Password updated. Please sign in.');
-        location.href = 'login.html?force=1';
+        showToast('Password updated. Please sign in.', { type: 'success' });
+        setTimeout(() => { location.href = 'login.html?force=1'; }, 900);
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
     $('[data-register-form]').addEventListener('submit', async event => {
@@ -1083,7 +1289,7 @@ const LC = (() => {
         await db.signUp(data);
         location.href = returnTo;
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
   }
@@ -1129,20 +1335,23 @@ const LC = (() => {
         await db.createBooking(sample);
         renderDashboard();
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
     $('[data-chat-close]').addEventListener('click', closeChat);
     $('[data-chat-form]').addEventListener('submit', sendChatMessage);
     $('[data-refresh-customer-inbox]')?.addEventListener('click', renderCustomerInbox);
-    renderDashboard();
-    renderCustomerInbox();
+    await renderDashboard();
+    await renderCustomerInbox();
+    const notifBookingId = params.get('bookingId');
+    if (notifBookingId) openBookingFromNotification(notifBookingId);
   }
 
   async function initProviderDashboard(user) {
     $('[data-customer-action]').textContent = 'View public providers';
     $('[data-customer-dashboard]').classList.add('hidden');
     $('.dashboard-grid').classList.add('hidden');
+    $('[data-customer-inbox-panel]')?.classList.add('hidden');
     $('[data-provider-dashboard]').classList.remove('hidden');
 
     const form = $('[data-provider-profile-form]');
@@ -1178,6 +1387,9 @@ const LC = (() => {
     $('[data-refresh-provider-inbox]')?.addEventListener('click', renderProviderInbox);
     await renderProviderBookings();
     await renderProviderInbox();
+    await renderProviderEarnings();
+    const notifBookingId = params.get('bookingId');
+    if (notifBookingId) openBookingFromNotification(notifBookingId);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const formData = new FormData(form);
@@ -1185,7 +1397,7 @@ const LC = (() => {
       const availabilityDays = formData.getAll('availabilityDays');
       const availabilityTimes = formData.getAll('availabilityTimes');
       if (!availabilityDays.length || !availabilityTimes.length) {
-        alert('Choose at least one working day and one available time.');
+        showToast('Choose at least one working day and one available time.', { type: 'error' });
         return;
       }
       const saved = {
@@ -1208,11 +1420,11 @@ const LC = (() => {
         renderProviderStats(profile);
         renderVerificationStatus(profile, verification);
         renderProviderBlockCalendar(form, profile);
-        alert(profile.listingStatus === 'Active'
+        showToast(profile.listingStatus === 'Active'
           ? 'Provider profile saved and published to Providers.'
-          : 'Provider profile saved as a draft. You must be verified before it can publish.');
+          : 'Provider profile saved as a draft. You must be verified before it can publish.', { type: 'success' });
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
     $('[data-verification-form]').addEventListener('submit', async event => {
@@ -1224,9 +1436,9 @@ const LC = (() => {
         fillVerificationForm(verification);
         renderProviderStats(profile);
         renderVerificationStatus(profile, verification);
-        alert('Verification submitted. Your listing will publish after you are marked verified.');
+        showToast('Verification submitted. Your listing will publish after you are marked verified.', { type: 'success' });
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
       }
     });
   }
@@ -1310,6 +1522,61 @@ const LC = (() => {
     await renderInbox($('[data-provider-inbox]'), bookings, 'provider');
   }
 
+  async function renderProviderEarnings() {
+    const grid = $('[data-earnings-grid]');
+    const chartContainer = $('[data-earnings-chart]');
+    if (!grid || !chartContainer) return;
+    const bookings = await db.listProviderBookings();
+    const paidBookings = bookings.filter(booking => booking.paymentStatus === 'Paid');
+    const pendingBookings = bookings.filter(booking => ['Accepted', 'Completed'].includes(booking.status) && booking.paymentStatus !== 'Paid');
+    const completedJobs = bookings.filter(booking => booking.status === 'Completed').length;
+    const totalEarnings = paidBookings.reduce((sum, booking) => sum + Number(booking.price || 0), 0);
+    const pendingEarnings = pendingBookings.reduce((sum, booking) => sum + Number(booking.price || 0), 0);
+    const averageJobValue = paidBookings.length ? totalEarnings / paidBookings.length : 0;
+
+    $('[data-earnings-total]').textContent = money(totalEarnings);
+    $('[data-earnings-pending]').textContent = money(pendingEarnings);
+    $('[data-earnings-jobs]').textContent = completedJobs;
+    $('[data-earnings-average]').textContent = money(averageJobValue);
+
+    renderEarningsChart(chartContainer, paidBookings);
+  }
+
+  function renderEarningsChart(container, paidBookings) {
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      return { key: date.toISOString().slice(0, 7), label: date.toLocaleString([], { month: 'short' }) };
+    });
+    const totals = months.map(month => paidBookings
+      .filter(booking => String(booking.paidAt || booking.date || '').slice(0, 7) === month.key)
+      .reduce((sum, booking) => sum + Number(booking.price || 0), 0));
+    if (!totals.some(Boolean)) {
+      container.innerHTML = '<div class="earnings-empty">No paid bookings yet. Earnings will chart here once customers pay.</div>';
+      return;
+    }
+    const max = Math.max(...totals, 1);
+    const width = 320;
+    const height = 150;
+    const trackHeight = 100;
+    const trackTop = height - 26 - trackHeight;
+    const barWidth = width / months.length;
+    const bars = months.map((month, index) => {
+      const value = totals[index];
+      const barHeight = value > 0 ? Math.max((value / max) * trackHeight, 6) : 0;
+      const x = index * barWidth + barWidth * 0.2;
+      const barW = barWidth * 0.6;
+      const y = trackTop + trackHeight - barHeight;
+      return `
+        <rect class="bar-track" x="${x}" y="${trackTop}" width="${barW}" height="${trackHeight}" rx="3"></rect>
+        <rect class="bar" x="${x}" y="${y}" width="${barW}" height="${barHeight}" rx="3"></rect>
+        <text class="bar-label" x="${x + barW / 2}" y="${height - 8}" text-anchor="middle">${month.label}</text>
+        ${value ? `<text class="bar-value" x="${x + barW / 2}" y="${Math.max(y - 4, 10)}" text-anchor="middle">${money(value)}</text>` : ''}
+      `;
+    }).join('');
+    container.innerHTML = `<svg class="earnings-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Monthly paid earnings for the last 6 months">${bars}</svg>`;
+  }
+
   async function renderDashboard() {
     const bookings = await db.listBookings();
     const saved = await db.listSavedProviders();
@@ -1345,10 +1612,48 @@ const LC = (() => {
         if (booking) openChat(booking, 'customer');
       });
     });
-    $('[data-saved-providers]').innerHTML = saved.length ? saved.map(id => {
-      const provider = providerById(id);
-      return `<a class="saved-row" href="provider.html?id=${provider.id}"><strong>${provider.name}</strong><span>${provider.category} in ${provider.location}</span></a>`;
+    $('[data-saved-providers]').innerHTML = saved.length ? saved.map(item => {
+      const provider = providerById(item.providerId);
+      return `
+        <div class="saved-row">
+          <div class="saved-row-head">
+            <a href="provider.html?id=${provider.id}"><strong>${escapeHtml(provider.name)}</strong></a>
+            <span>${escapeHtml(provider.category)} in ${escapeHtml(provider.location)}</span>
+          </div>
+          <textarea class="saved-note" data-saved-note="${escapeHtml(item.providerId)}" placeholder="Add a note (e.g. ask about availability)">${escapeHtml(item.notes || '')}</textarea>
+          <div class="saved-row-actions">
+            <button class="btn secondary" type="button" data-remove-saved="${escapeHtml(item.providerId)}">Remove</button>
+          </div>
+        </div>
+      `;
     }).join('') : '<div class="empty">Save providers from their profile pages.</div>';
+    $$('[data-remove-saved]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const providerId = button.dataset.removeSaved;
+        const provider = providerById(providerId);
+        try {
+          await db.removeSavedProvider(providerId);
+          showToast(`${provider.name} removed from saved providers.`, {
+            type: 'info',
+            actionLabel: 'Undo',
+            onAction: async () => { await db.saveProvider(providerId); await renderDashboard(); }
+          });
+          await renderDashboard();
+        } catch (error) {
+          showToast(error.message, { type: 'error' });
+        }
+      });
+    });
+    $$('[data-saved-note]').forEach(field => {
+      field.addEventListener('change', async () => {
+        try {
+          await db.updateSavedProviderNote(field.dataset.savedNote, field.value);
+          showToast('Note saved.', { type: 'success' });
+        } catch (error) {
+          showToast(error.message, { type: 'error' });
+        }
+      });
+    });
   }
 
   async function renderCustomerInbox() {
@@ -1505,7 +1810,7 @@ const LC = (() => {
       if (activeChatRole === 'provider') await renderProviderInbox();
       else await renderCustomerInbox();
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, { type: 'error' });
     }
   }
 
@@ -1604,6 +1909,9 @@ const LC = (() => {
           <p class="fine-print">${escapeHtml(request.experience)}</p>
         </div>
         ${request.adminNotes ? `<p class="fine-print"><strong>Admin notes:</strong> ${escapeHtml(request.adminNotes)}</p>` : ''}
+        <label class="admin-reject-reason">Reason if marking not verified
+          <textarea data-reject-reason="${request.id}" placeholder="Marked not verified by admin."></textarea>
+        </label>
         <div class="admin-actions">
           <button class="btn primary" type="button" data-approve-verification="${request.id}" data-user-id="${request.userId}">Mark verified</button>
           <button class="btn secondary" type="button" data-reject-verification="${request.id}" data-user-id="${request.userId}">Mark not verified</button>
@@ -1616,7 +1924,8 @@ const LC = (() => {
     });
     $$('[data-reject-verification]').forEach(button => {
       button.addEventListener('click', () => {
-        const notes = prompt('Reason for marking not verified?') || 'Marked not verified by admin.';
+        const reasonField = $(`[data-reject-reason="${button.dataset.rejectVerification}"]`);
+        const notes = reasonField?.value.trim() || 'Marked not verified by admin.';
         reviewVerification(button.dataset.rejectVerification, button.dataset.userId, 'Rejected', notes);
       });
     });
@@ -1626,16 +1935,37 @@ const LC = (() => {
     try {
       await db.reviewProviderVerification(id, userId, status, notes);
       await renderAdminVerifications();
-      alert(status === 'Approved' ? 'Provider marked verified.' : 'Provider marked not verified.');
+      showToast(status === 'Approved' ? 'Provider marked verified.' : 'Provider marked not verified.', { type: 'success' });
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, { type: 'error' });
     }
   }
 
-  function showToast(message) {
-    const toast = $('[data-toast]');
-    toast.textContent = message;
-    toast.hidden = false;
+  function showToast(message, options = {}) {
+    const stack = $('[data-toast-stack]');
+    if (!stack) return;
+    const { type = 'info', actionLabel = '', onAction = null, duration = 4200 } = options;
+    const item = document.createElement('div');
+    item.className = type && type !== 'info' ? `toast-item ${type}` : 'toast-item';
+    const text = document.createElement('span');
+    text.textContent = message;
+    item.appendChild(text);
+    const dismiss = () => {
+      item.classList.add('leaving');
+      setTimeout(() => item.remove(), 220);
+    };
+    if (actionLabel && onAction) {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.textContent = actionLabel;
+      action.addEventListener('click', () => {
+        onAction();
+        dismiss();
+      });
+      item.appendChild(action);
+    }
+    stack.appendChild(item);
+    setTimeout(dismiss, duration);
   }
 
   return { init };

@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('lc_theme');
+        var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
   <title>Book Service | LocalConnect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +21,13 @@
 <body data-page="booking">
   <nav class="topbar simple">
     <a class="brand" href="index.html">LocalConnect</a>
-    <a class="btn secondary" href="services.html">Providers</a>
+    <div class="topbar-end">
+      <a class="btn secondary" href="services.html">Providers</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode">
+        <span class="icon-light" aria-hidden="true">&#127769;</span>
+        <span class="icon-dark" aria-hidden="true">&#9728;&#65039;</span>
+      </button>
+    </div>
   </nav>
 
   <main class="booking-page">
@@ -84,7 +99,7 @@
     </section>
   </main>
 
-  <div class="toast" data-toast hidden></div>
+  <div class="toast-stack" data-toast-stack></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>

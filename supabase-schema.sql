@@ -406,3 +406,138 @@ create policy "provider verifications can be updated by admin"
 on public.provider_verifications for update
 using (public.is_admin())
 with check (public.is_admin());
+
+-- Everything below is additive and safe to re-run (idempotent create/alter/drop-then-create).
+
+alter table public.saved_providers
+add column if not exists notes text;
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  type text not null check (type in ('booking_status', 'message', 'verification')),
+  title text not null,
+  body text not null,
+  booking_id uuid references public.bookings(id) on delete cascade,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.notifications enable row level security;
+
+drop policy if exists "notifications can be read by owner" on public.notifications;
+drop policy if exists "notifications can be updated by owner" on public.notifications;
+
+create policy "notifications can be read by owner"
+on public.notifications for select
+using (auth.uid() = user_id);
+
+create policy "notifications can be updated by owner"
+on public.notifications for update
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+-- No insert policy for regular users: rows are only written by the
+-- security-definer trigger functions below, so one party can never
+-- forge a notification for the other.
+
+create or replace function public.notify_booking_status_change()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new.status is distinct from old.status then
+    if new.status in ('Accepted', 'Declined', 'Completed') then
+      insert into public.notifications (user_id, type, title, body, booking_id)
+      values (
+        new.user_id,
+        'booking_status',
+        'Booking ' || new.status,
+        new.service_name || ' with ' || new.provider_name || ' is now ' || new.status || '.',
+        new.id
+      );
+    elsif new.status = 'Cancelled' and new.provider_id like 'provider-%' then
+      insert into public.notifications (user_id, type, title, body, booking_id)
+      values (
+        substring(new.provider_id from 10)::uuid,
+        'booking_status',
+        'Booking cancelled',
+        new.customer_name || ' cancelled ' || new.service_name || '.',
+        new.id
+      );
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_booking_status_change on public.bookings;
+create trigger on_booking_status_change
+after update on public.bookings
+for each row execute procedure public.notify_booking_status_change();
+
+create or replace function public.notify_new_message()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  b public.bookings;
+begin
+  select * into b from public.bookings where id = new.booking_id;
+  if b.id is null then
+    return new;
+  end if;
+
+  if new.sender_role = 'customer' and b.provider_id like 'provider-%' then
+    insert into public.notifications (user_id, type, title, body, booking_id)
+    values (
+      substring(b.provider_id from 10)::uuid,
+      'message',
+      'New message from ' || b.customer_name,
+      left(new.body, 140),
+      b.id
+    );
+  elsif new.sender_role = 'provider' then
+    insert into public.notifications (user_id, type, title, body, booking_id)
+    values (
+      b.user_id,
+      'message',
+      'New message from ' || b.provider_name,
+      left(new.body, 140),
+      b.id
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_booking_message_created on public.booking_messages;
+create trigger on_booking_message_created
+after insert on public.booking_messages
+for each row execute procedure public.notify_new_message();
+
+create or replace function public.notify_verification_review()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new.status is distinct from old.status and new.status in ('Approved', 'Rejected') then
+    insert into public.notifications (user_id, type, title, body)
+    values (
+      new.user_id,
+      'verification',
+      'Verification ' || new.status,
+      coalesce(nullif(new.admin_notes, ''), 'Your verification was ' || lower(new.status) || '.')
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_verification_reviewed on public.provider_verifications;
+create trigger on_verification_reviewed
+after update on public.provider_verifications
+for each row execute procedure public.notify_verification_review();

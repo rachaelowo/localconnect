@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('lc_theme');
+        var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
   <title>Dashboard | LocalConnect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,6 +26,23 @@
       <a href="services.html">Providers</a>
       <a class="active" href="dashboard.html">Dashboard</a>
       <button class="btn ghost" type="button" data-signout>Sign out</button>
+      <div class="notif-wrap" data-notif-wrap hidden>
+        <button class="notif-toggle" type="button" data-notif-toggle aria-haspopup="true" aria-expanded="false" aria-label="Notifications">
+          <span aria-hidden="true">&#128276;</span>
+          <span class="notif-badge" data-notif-badge hidden>0</span>
+        </button>
+        <div class="notif-dropdown hidden" data-notif-dropdown>
+          <div class="notif-dropdown-head">
+            <h3>Notifications</h3>
+            <button type="button" data-notif-mark-all>Mark all read</button>
+          </div>
+          <div class="notif-list" data-notif-list></div>
+        </div>
+      </div>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode">
+        <span class="icon-light" aria-hidden="true">&#127769;</span>
+        <span class="icon-dark" aria-hidden="true">&#9728;&#65039;</span>
+      </button>
     </div>
   </nav>
 
@@ -105,6 +131,24 @@
           </div>
           <div class="inbox-list" data-provider-inbox></div>
         </section>
+      </section>
+
+      <section class="panel earnings-panel">
+        <div class="panel-top">
+          <div>
+            <p class="eyebrow">Earnings</p>
+            <h2>Your performance</h2>
+          </div>
+        </div>
+        <div class="earnings-grid" data-earnings-grid>
+          <div class="stat-card"><span data-earnings-total>$0</span><p>Total earnings</p></div>
+          <div class="stat-card"><span data-earnings-pending>$0</span><p>Pending earnings</p></div>
+          <div class="stat-card"><span data-earnings-jobs>0</span><p>Completed jobs</p></div>
+          <div class="stat-card"><span data-earnings-average>$0</span><p>Average job value</p></div>
+        </div>
+        <div class="earnings-chart-wrap">
+          <div data-earnings-chart></div>
+        </div>
       </section>
 
       <section class="provider-settings-grid">
@@ -258,6 +302,7 @@
     </section>
   </main>
 
+  <div class="toast-stack" data-toast-stack></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>

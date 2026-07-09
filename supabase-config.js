@@ -145,6 +145,9 @@ window.LocalConnectDB = (() => {
       const bookings = getJSON('lc_bookings', []);
       bookings.unshift(booking);
       setJSON('lc_bookings', bookings);
+      const providerBookings = getJSON('lc_provider_bookings', []);
+      providerBookings.unshift(booking);
+      setJSON('lc_provider_bookings', providerBookings);
       setJSON('lc_user', { name: booking.customerName, email: booking.email, role: 'customer' });
       return booking;
     }
@@ -200,13 +203,25 @@ window.LocalConnectDB = (() => {
     const allowed = ['Request sent', 'Accepted', 'Declined', 'Completed', 'Cancelled'];
     if (!allowed.includes(status)) throw new Error('Unsupported booking status.');
     if (!ready) {
+      let updatedBooking = null;
       const updateList = key => {
         const bookings = getJSON(key, []);
-        const updated = bookings.map(booking => String(booking.id) === String(bookingId) ? { ...booking, status } : booking);
+        const updated = bookings.map(booking => {
+          if (String(booking.id) !== String(bookingId)) return booking;
+          updatedBooking = { ...booking, status };
+          return updatedBooking;
+        });
         setJSON(key, updated);
       };
       updateList('lc_bookings');
       updateList('lc_provider_bookings');
+      if (updatedBooking) {
+        if (['Accepted', 'Declined', 'Completed'].includes(status)) {
+          pushLocalNotification('booking_status', `Booking ${status}`, `${updatedBooking.serviceName} with ${updatedBooking.providerName} is now ${status}.`, bookingId);
+        } else if (status === 'Cancelled') {
+          pushLocalNotification('booking_status', 'Booking cancelled', `${updatedBooking.customerName} cancelled ${updatedBooking.serviceName}.`, bookingId);
+        }
+      }
       return { id: bookingId, status };
     }
     const { data, error } = await client
@@ -242,9 +257,11 @@ window.LocalConnectDB = (() => {
 
   async function saveProvider(providerId) {
     if (!ready) {
-      const saved = new Set(getJSON('lc_saved_providers', []));
-      saved.add(providerId);
-      setJSON('lc_saved_providers', [...saved]);
+      const saved = getJSON('lc_saved_providers', []);
+      if (!saved.some(item => item.providerId === providerId)) {
+        saved.unshift({ providerId, notes: '', createdAt: new Date().toISOString() });
+        setJSON('lc_saved_providers', saved);
+      }
       return;
     }
     const user = await getUser();
@@ -256,11 +273,46 @@ window.LocalConnectDB = (() => {
     if (error) throw error;
   }
 
+  async function removeSavedProvider(providerId) {
+    if (!ready) {
+      const saved = getJSON('lc_saved_providers', []).filter(item => item.providerId !== providerId);
+      setJSON('lc_saved_providers', saved);
+      return;
+    }
+    const user = await getUser();
+    if (!user.id) throw new Error('Please sign in before removing saved providers.');
+    const { error } = await client
+      .from('saved_providers')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('provider_id', providerId);
+    if (error) throw error;
+  }
+
+  async function updateSavedProviderNote(providerId, note) {
+    if (!ready) {
+      const saved = getJSON('lc_saved_providers', []).map(item => item.providerId === providerId ? { ...item, notes: note } : item);
+      setJSON('lc_saved_providers', saved);
+      return;
+    }
+    const user = await getUser();
+    if (!user.id) throw new Error('Please sign in before editing saved provider notes.');
+    const { error } = await client
+      .from('saved_providers')
+      .update({ notes: note })
+      .eq('user_id', user.id)
+      .eq('provider_id', providerId);
+    if (error) throw error;
+  }
+
   async function listSavedProviders() {
     if (!ready) return getJSON('lc_saved_providers', []);
-    const { data, error } = await client.from('saved_providers').select('provider_id');
+    const { data, error } = await client
+      .from('saved_providers')
+      .select('provider_id, notes, created_at')
+      .order('created_at', { ascending: false });
     if (error) throw error;
-    return data.map(row => row.provider_id);
+    return data.map(row => ({ providerId: row.provider_id, notes: row.notes || '', createdAt: row.created_at }));
   }
 
   async function getProviderProfile() {
@@ -314,6 +366,12 @@ window.LocalConnectDB = (() => {
       const messages = getJSON(`lc_booking_messages_${bookingId}`, []);
       messages.push(message);
       setJSON(`lc_booking_messages_${bookingId}`, messages);
+      pushLocalNotification(
+        'message',
+        senderRole === 'customer' ? 'New message from customer' : 'New message from provider',
+        body.slice(0, 140),
+        bookingId
+      );
       return message;
     }
     const { data, error } = await client
@@ -427,6 +485,9 @@ window.LocalConnectDB = (() => {
       const requests = getJSON('lc_admin_verifications', []);
       const updated = requests.map(request => request.id === id ? { ...request, status, adminNotes } : request);
       setJSON('lc_admin_verifications', updated);
+      if (status === 'Approved' || status === 'Rejected') {
+        pushLocalNotification('verification', `Verification ${status}`, adminNotes || `Your verification was ${status.toLowerCase()}.`);
+      }
       return updated.find(request => request.id === id);
     }
     const user = await getUser();
@@ -463,6 +524,69 @@ window.LocalConnectDB = (() => {
       .eq('user_id', userId);
     if (profileError) throw profileError;
     return fromVerificationRow(data);
+  }
+
+  function pushLocalNotification(type, title, body, bookingId = null) {
+    const notifications = getJSON('lc_notifications', []);
+    notifications.unshift({
+      id: `NOTE-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      title,
+      body,
+      bookingId,
+      read: false,
+      createdAt: new Date().toISOString()
+    });
+    setJSON('lc_notifications', notifications);
+  }
+
+  async function listNotifications() {
+    if (!ready) return getJSON('lc_notifications', []);
+    const { data, error } = await client
+      .from('notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data.map(fromNotificationRow);
+  }
+
+  async function markNotificationRead(id) {
+    if (!ready) {
+      const notifications = getJSON('lc_notifications', []).map(n => n.id === id ? { ...n, read: true } : n);
+      setJSON('lc_notifications', notifications);
+      return;
+    }
+    const { error } = await client.from('notifications').update({ read: true }).eq('id', id);
+    if (error) throw error;
+  }
+
+  async function markAllNotificationsRead() {
+    if (!ready) {
+      const notifications = getJSON('lc_notifications', []).map(n => ({ ...n, read: true }));
+      setJSON('lc_notifications', notifications);
+      return;
+    }
+    const user = await getUser();
+    if (!user.id) return;
+    const { error } = await client
+      .from('notifications')
+      .update({ read: true })
+      .eq('user_id', user.id)
+      .eq('read', false);
+    if (error) throw error;
+  }
+
+  function fromNotificationRow(row) {
+    return {
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      bookingId: row.booking_id || null,
+      read: row.read,
+      createdAt: row.created_at
+    };
   }
 
   function fromBookingRow(row) {
@@ -549,6 +673,8 @@ window.LocalConnectDB = (() => {
     updateBookingStatus,
     markBookingPaid,
     saveProvider,
+    removeSavedProvider,
+    updateSavedProviderNote,
     listSavedProviders,
     getProviderProfile,
     saveProviderProfile,
@@ -558,6 +684,9 @@ window.LocalConnectDB = (() => {
     listVerificationRequests,
     reviewProviderVerification,
     listBookingMessages,
-    sendBookingMessage
+    sendBookingMessage,
+    listNotifications,
+    markNotificationRead,
+    markAllNotificationsRead
   };
 })();
