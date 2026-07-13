@@ -541,3 +541,50 @@ drop trigger if exists on_verification_reviewed on public.provider_verifications
 create trigger on_verification_reviewed
 after update on public.provider_verifications
 for each row execute procedure public.notify_verification_review();
+
+-- Stripe recurring billing for provider listings.
+
+alter table public.provider_profiles
+add column if not exists subscription_status text not null default 'inactive';
+
+alter table public.provider_profiles
+drop constraint if exists provider_profiles_subscription_status_check;
+
+update public.provider_profiles
+set subscription_status = 'inactive'
+where subscription_status is null
+  or subscription_status not in ('inactive', 'active', 'past_due', 'canceled');
+
+alter table public.provider_profiles
+add constraint provider_profiles_subscription_status_check
+check (subscription_status in ('inactive', 'active', 'past_due', 'canceled'));
+
+alter table public.provider_profiles
+add column if not exists stripe_customer_id text;
+
+alter table public.provider_profiles
+add column if not exists stripe_subscription_id text;
+
+alter table public.provider_profiles
+add column if not exists subscription_current_period_end timestamptz;
+
+create unique index if not exists provider_profiles_stripe_customer_id_idx
+on public.provider_profiles (stripe_customer_id)
+where stripe_customer_id is not null;
+
+create unique index if not exists provider_profiles_stripe_subscription_id_idx
+on public.provider_profiles (stripe_subscription_id)
+where stripe_subscription_id is not null;
+
+-- Public visibility now requires an independent, additional condition:
+-- an active subscription. This does NOT touch listing_status, so a
+-- lapsed subscription never forces the provider to redo their profile.
+drop policy if exists "active provider profiles are public" on public.provider_profiles;
+
+create policy "active provider profiles are public"
+on public.provider_profiles for select
+using (
+  listing_status = 'Active'
+  and verification_status in ('Verified', 'Approved')
+  and subscription_status = 'active'
+);

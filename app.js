@@ -402,6 +402,7 @@ const LC = (() => {
     if (page === 'booking') initBooking();
     if (page === 'login') initLogin();
     if (page === 'dashboard') initDashboard();
+    if (page === 'settings') initSettings();
     if (page === 'admin') initAdmin();
   }
 
@@ -446,11 +447,16 @@ const LC = (() => {
     panel.querySelectorAll('[data-nav-signout]').forEach(button => button.remove());
     const existingDashboard = panel.querySelector('a[href="dashboard.html"]');
     const existingAdmin = panel.querySelector('a[href="admin.html"]');
+    const existingSettings = panel.querySelector('a[href="settings.html"]');
     const notifWrap = $('[data-notif-wrap]', panel);
     if (user.id) {
       if (!existingDashboard) {
         panel.insertAdjacentHTML('beforeend', '<a href="dashboard.html">Dashboard</a>');
       }
+      if (normalizeRole(user.role) === 'provider' && !existingSettings) {
+        panel.insertAdjacentHTML('beforeend', '<a href="settings.html">Settings</a>');
+      }
+      if (normalizeRole(user.role) !== 'provider') existingSettings?.remove();
       if (user.role === 'admin' && !existingAdmin) {
         panel.insertAdjacentHTML('beforeend', '<a href="admin.html">Admin</a>');
       }
@@ -466,6 +472,7 @@ const LC = (() => {
     } else {
       if (document.body.dataset.page !== 'dashboard') existingDashboard?.remove();
       existingAdmin?.remove();
+      existingSettings?.remove();
       panel.insertAdjacentHTML('beforeend', '<a class="btn ghost" href="login.html">Log in</a><a class="btn primary" href="login.html?mode=register">Sign up</a>');
       if (notifWrap) notifWrap.hidden = true;
     }
@@ -1373,15 +1380,26 @@ const LC = (() => {
     if (notifBookingId) openBookingFromNotification(notifBookingId);
   }
 
-  async function initProviderDashboard(user) {
-    $('[data-customer-action]').textContent = 'View public providers';
-    $('[data-customer-dashboard]').classList.add('hidden');
-    $('.dashboard-grid').classList.add('hidden');
-    $('[data-customer-inbox-panel]')?.classList.add('hidden');
-    $('[data-provider-dashboard]').classList.remove('hidden');
+  async function initSettings() {
+    const user = await db.getUser();
+    if (!user.id) {
+      location.href = 'login.html';
+      return;
+    }
+    if (normalizeRole(user.role) !== 'provider') {
+      location.href = 'dashboard.html';
+      return;
+    }
+    $('[data-settings-greeting]').textContent = `${user.name}'s provider settings`;
+    $('[data-signout]').addEventListener('click', async () => {
+      await db.signOut();
+      location.href = 'login.html';
+    });
+    await initProviderSettings(user);
+  }
 
-    const form = $('[data-provider-profile-form]');
-    const profile = await db.getProviderProfile() || {
+  function defaultProviderProfile(user) {
+    return {
       businessName: user.name === 'Guest' ? '' : user.name,
       category: 'Cleaning',
       location: '',
@@ -1393,20 +1411,21 @@ const LC = (() => {
       availabilityTimes: '9:00 AM,11:00 AM,2:00 PM,4:00 PM,6:00 PM',
       blockedDates: '',
       listingStatus: 'Draft',
-      verificationStatus: 'Not verified'
+      verificationStatus: 'Not verified',
+      subscriptionStatus: 'inactive',
+      subscriptionCurrentPeriodEnd: null
     };
-    const verification = await db.getProviderVerification();
-    fillProviderProfileForm(form, profile);
-    fillVerificationForm(verification);
+  }
+
+  async function initProviderDashboard(user) {
+    $('[data-customer-action]').textContent = 'View public providers';
+    $('[data-customer-dashboard]').classList.add('hidden');
+    $('.dashboard-grid').classList.add('hidden');
+    $('[data-customer-inbox-panel]')?.classList.add('hidden');
+    $('[data-provider-dashboard]').classList.remove('hidden');
+
+    const profile = await db.getProviderProfile() || defaultProviderProfile(user);
     renderProviderStats(profile);
-    renderVerificationStatus(profile, verification);
-    renderProviderBlockCalendar(form, profile);
-    $$('input[name="availabilityDays"]', form).forEach(input => {
-      input.addEventListener('change', () => {
-        profile.availabilityDays = new FormData(form).getAll('availabilityDays').join(',');
-        renderProviderBlockCalendar(form, profile);
-      });
-    });
     $('[data-chat-close]').addEventListener('click', closeChat);
     $('[data-chat-form]').addEventListener('submit', sendChatMessage);
     $('[data-refresh-provider-bookings]').addEventListener('click', renderProviderBookings);
@@ -1416,6 +1435,49 @@ const LC = (() => {
     await renderProviderEarnings();
     const notifBookingId = params.get('bookingId');
     if (notifBookingId) openBookingFromNotification(notifBookingId);
+  }
+
+  async function initProviderSettings(user) {
+    const form = $('[data-provider-profile-form]');
+    const profile = await db.getProviderProfile() || defaultProviderProfile(user);
+    const verification = await db.getProviderVerification();
+    fillProviderProfileForm(form, profile);
+    fillVerificationForm(verification);
+    renderVerificationStatus(profile, verification);
+    renderSubscriptionStatus(profile);
+    renderProviderBlockCalendar(form, profile);
+    $$('input[name="availabilityDays"]', form).forEach(input => {
+      input.addEventListener('change', () => {
+        profile.availabilityDays = new FormData(form).getAll('availabilityDays').join(',');
+        renderProviderBlockCalendar(form, profile);
+      });
+    });
+    const subscriptionParam = params.get('subscription');
+    if (subscriptionParam === 'success') {
+      showToast('Subscription activated! Confirming with Stripe…', { type: 'success' });
+      setTimeout(async () => {
+        const refreshed = await db.getProviderProfile();
+        if (refreshed) renderSubscriptionStatus(refreshed);
+      }, 3000);
+    } else if (subscriptionParam === 'cancelled') {
+      showToast('Checkout cancelled. You can subscribe anytime from this dashboard.');
+    }
+    $('[data-subscribe-button]')?.addEventListener('click', async () => {
+      try {
+        const { url } = await db.createCheckoutSession();
+        window.location.href = url;
+      } catch (error) {
+        showToast(error.message, { type: 'error' });
+      }
+    });
+    $('[data-manage-billing-button]')?.addEventListener('click', async () => {
+      try {
+        const { url } = await db.createBillingPortalSession();
+        window.location.href = url;
+      } catch (error) {
+        showToast(error.message, { type: 'error' });
+      }
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const formData = new FormData(form);
@@ -1443,7 +1505,6 @@ const LC = (() => {
       try {
         const profile = await db.saveProviderProfile(saved);
         fillProviderProfileForm(form, profile);
-        renderProviderStats(profile);
         renderVerificationStatus(profile, verification);
         renderProviderBlockCalendar(form, profile);
         showToast(profile.listingStatus === 'Active'
@@ -1460,7 +1521,6 @@ const LC = (() => {
         const verification = await db.submitProviderVerification(data);
         const profile = await db.getProviderProfile();
         fillVerificationForm(verification);
-        renderProviderStats(profile);
         renderVerificationStatus(profile, verification);
         showToast('Verification submitted. Your listing will publish after you are marked verified.', { type: 'success' });
       } catch (error) {
@@ -1505,9 +1565,18 @@ const LC = (() => {
     const status = verificationLabel(profile?.verificationStatus);
     const verified = isVerifiedStatus(profile?.verificationStatus);
     $('[data-verification-status]').textContent = status;
-    $('[data-provider-stat-verification]').textContent = status;
     $('[data-verification-section]')?.classList.toggle('hidden', verified);
     $('[data-verified-provider-panel]')?.classList.toggle('hidden', !verified);
+  }
+
+  function renderSubscriptionStatus(profile) {
+    const active = isSubscriptionActive(profile?.subscriptionStatus);
+    $('[data-subscription-status]').textContent = subscriptionLabel(profile?.subscriptionStatus);
+    $('[data-subscription-renewal]').textContent = profile?.subscriptionCurrentPeriodEnd
+      ? new Date(profile.subscriptionCurrentPeriodEnd).toLocaleDateString()
+      : '—';
+    $('[data-subscription-inactive-panel]')?.classList.toggle('hidden', active);
+    $('[data-subscription-active-panel]')?.classList.toggle('hidden', !active);
   }
 
   async function renderProviderBookings() {
@@ -1873,6 +1942,17 @@ const LC = (() => {
 
   function verificationLabel(status) {
     return isVerifiedStatus(status) ? 'Verified' : 'Not verified';
+  }
+
+  function isSubscriptionActive(status) {
+    return status === 'active';
+  }
+
+  function subscriptionLabel(status) {
+    if (status === 'active') return 'Active';
+    if (status === 'past_due') return 'Payment past due';
+    if (status === 'canceled') return 'Canceled';
+    return 'Not subscribed';
   }
 
   function requestStatusLabel(status) {

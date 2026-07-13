@@ -331,16 +331,44 @@ window.LocalConnectDB = (() => {
   async function listPublicProviderProfiles() {
     if (!ready) {
       const profile = getJSON('lc_provider_profile', null);
-      return profile?.listingStatus === 'Active' && isVerifiedStatus(profile?.verificationStatus) ? [profile] : [];
+      return profile?.listingStatus === 'Active'
+        && isVerifiedStatus(profile?.verificationStatus)
+        && isSubscriptionActive(profile?.subscriptionStatus)
+        ? [profile] : [];
     }
     const { data, error } = await client
       .from('provider_profiles')
       .select('*')
       .eq('listing_status', 'Active')
       .in('verification_status', ['Verified', 'Approved'])
+      .eq('subscription_status', 'active')
       .order('updated_at', { ascending: false });
     if (error) throw error;
     return data.map(fromProviderProfileRow);
+  }
+
+  async function createCheckoutSession() {
+    if (!ready) {
+      const profile = getJSON('lc_provider_profile', {});
+      setJSON('lc_provider_profile', {
+        ...profile,
+        subscriptionStatus: 'active',
+        subscriptionCurrentPeriodEnd: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+      });
+      return { url: 'dashboard.html?subscription=success' };
+    }
+    const { data, error } = await client.functions.invoke('create-checkout-session');
+    if (error) throw error;
+    return data;
+  }
+
+  async function createBillingPortalSession() {
+    if (!ready) {
+      throw new Error('Billing portal is only available with Supabase configured.');
+    }
+    const { data, error } = await client.functions.invoke('create-billing-portal-session');
+    if (error) throw error;
+    return data;
   }
 
   async function listBookingMessages(bookingId) {
@@ -624,12 +652,18 @@ window.LocalConnectDB = (() => {
       availabilityTimes: row.availability_times || '9:00 AM,11:00 AM,2:00 PM,4:00 PM,6:00 PM',
       blockedDates: row.blocked_dates || '',
       listingStatus: row.listing_status || 'Draft',
-      verificationStatus: row.verification_status || 'Not verified'
+      verificationStatus: row.verification_status || 'Not verified',
+      subscriptionStatus: row.subscription_status || 'inactive',
+      subscriptionCurrentPeriodEnd: row.subscription_current_period_end || null
     };
   }
 
   function isVerifiedStatus(status) {
     return status === 'Verified' || status === 'Approved';
+  }
+
+  function isSubscriptionActive(status) {
+    return status === 'active';
   }
 
   function fromVerificationRow(row) {
@@ -679,6 +713,8 @@ window.LocalConnectDB = (() => {
     getProviderProfile,
     saveProviderProfile,
     listPublicProviderProfiles,
+    createCheckoutSession,
+    createBillingPortalSession,
     getProviderVerification,
     submitProviderVerification,
     listVerificationRequests,

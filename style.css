@@ -176,10 +176,18 @@ button, input, select, textarea { font: inherit; }
 .topbar.simple { position: relative; }
 .topbar-end { display: flex; align-items: center; gap: 10px; }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--color-accent);
   font: 700 1.55rem Fraunces, serif;
   text-decoration: none;
   transition: transform .18s var(--ease), color .18s var(--ease);
+}
+.brand-mark {
+  height: 28px;
+  width: 28px;
+  flex-shrink: 0;
 }
 .brand:hover { transform: translateY(-1px); }
 .nav-panel { display: flex; align-items: center; gap: 20px; }
@@ -965,6 +973,7 @@ label { display: grid; gap: 8px; color: var(--color-text); font-weight: 800; }
   margin-bottom: 14px;
 }
 .provider-verification { margin-top: 24px; }
+.subscription-panel { margin-top: 24px; }
 .check-row {
   display: flex;
   align-items: flex-start;

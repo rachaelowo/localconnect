@@ -17,10 +17,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
 </head>
 <body data-page="dashboard">
   <nav class="topbar">
-    <a class="brand" href="index.html">LocalConnect</a>
+    <a class="brand" href="index.html"><img class="brand-mark" src="logo.svg" alt="">LocalConnect</a>
     <button class="menu-toggle" type="button" data-menu-toggle>Menu</button>
     <div class="nav-panel" data-nav-panel>
       <a href="services.html">Providers</a>
@@ -149,167 +150,6 @@
         <div class="earnings-chart-wrap">
           <div data-earnings-chart></div>
         </div>
-      </section>
-
-      <section class="provider-settings-grid">
-        <form class="panel provider-profile-form" data-provider-profile-form>
-          <div class="panel-top">
-            <h2>Profile settings</h2>
-            <button class="btn primary" type="submit">Save profile</button>
-          </div>
-
-          <details class="settings-section" open>
-            <summary>Business details</summary>
-            <div class="form-grid two">
-              <label>Business name
-                <input name="businessName" type="text" placeholder="Your business or display name" required>
-              </label>
-              <label>Category
-                <select name="category" required>
-                  <option>Cleaning</option>
-                  <option>Tutoring</option>
-                  <option>Lawn & Garden</option>
-                  <option>Pet Care</option>
-                  <option>Photography</option>
-                  <option>Tech Help</option>
-                  <option>Makeup</option>
-                  <option>Hair</option>
-                  <option>Nails</option>
-                  <option>Lash Tech</option>
-                  <option>Barber</option>
-                  <option>Massage</option>
-                  <option>Personal Training</option>
-                  <option>Handyman</option>
-                  <option>Moving Help</option>
-                  <option>Software Development</option>
-                  <option>Web Design</option>
-                  <option>App Development</option>
-                  <option>IT Support</option>
-                  <option>Graphic Design</option>
-                  <option>Electrician</option>
-                  <option>Plumbing</option>
-                  <option>Painting</option>
-                  <option>Appliance Repair</option>
-                  <option>Catering</option>
-                  <option>Bookkeeping</option>
-                  <option>Childcare</option>
-                  <option>Music Lessons</option>
-                </select>
-              </label>
-            </div>
-            <div class="form-grid two">
-              <label>Location
-                <input name="location" type="text" placeholder="Toronto, ON" required>
-              </label>
-              <label>Starting hourly rate
-                <input name="hourlyRate" type="number" min="1" step="1" placeholder="45" required>
-              </label>
-            </div>
-            <label>Service mode
-              <select name="serviceMode">
-                <option>In person</option>
-                <option>Online</option>
-                <option>Online or in person</option>
-              </select>
-            </label>
-          </details>
-
-          <details class="settings-section">
-            <summary>Availability</summary>
-            <fieldset class="availability-field">
-              <legend>Working days</legend>
-              <div class="choice-grid compact">
-                <label><input type="checkbox" name="availabilityDays" value="Sun"> Sun</label>
-                <label><input type="checkbox" name="availabilityDays" value="Mon"> Mon</label>
-                <label><input type="checkbox" name="availabilityDays" value="Tue"> Tue</label>
-                <label><input type="checkbox" name="availabilityDays" value="Wed"> Wed</label>
-                <label><input type="checkbox" name="availabilityDays" value="Thu"> Thu</label>
-                <label><input type="checkbox" name="availabilityDays" value="Fri"> Fri</label>
-                <label><input type="checkbox" name="availabilityDays" value="Sat"> Sat</label>
-              </div>
-            </fieldset>
-            <fieldset class="availability-field">
-              <legend>Available times</legend>
-              <div class="choice-grid">
-                <label><input type="checkbox" name="availabilityTimes" value="9:00 AM"> 9:00 AM</label>
-                <label><input type="checkbox" name="availabilityTimes" value="11:00 AM"> 11:00 AM</label>
-                <label><input type="checkbox" name="availabilityTimes" value="2:00 PM"> 2:00 PM</label>
-                <label><input type="checkbox" name="availabilityTimes" value="4:00 PM"> 4:00 PM</label>
-                <label><input type="checkbox" name="availabilityTimes" value="6:00 PM"> 6:00 PM</label>
-              </div>
-            </fieldset>
-            <fieldset class="availability-field">
-              <legend>Unavailable dates</legend>
-              <input name="blockedDates" type="hidden">
-              <div class="mini-calendar manage" data-provider-block-calendar></div>
-            </fieldset>
-          </details>
-
-          <details class="settings-section">
-            <summary>Services and bio</summary>
-            <label>Services offered
-              <textarea name="services" placeholder="Example: Soft glam makeup, gel manicure, haircut, massage, moving help"></textarea>
-            </label>
-            <label>About your service
-              <textarea name="bio" placeholder="Tell customers what you offer and what makes your service trustworthy"></textarea>
-            </label>
-          </details>
-        </form>
-      </section>
-
-      <section class="panel provider-verification" data-verification-section>
-        <div class="panel-top">
-          <div>
-            <p class="eyebrow">Verification</p>
-            <h2>Verify your provider account</h2>
-          </div>
-          <span class="role-badge" data-verification-status>Not verified</span>
-        </div>
-        <p class="fine-print">Submit your identity and business details before your listing can go live. An admin will mark your account verified or not verified.</p>
-        <form class="provider-profile-form" data-verification-form>
-          <div class="form-grid two">
-            <label>Legal full name
-              <input name="legalName" type="text" placeholder="Name on ID" required>
-            </label>
-            <label>Phone number
-              <input name="phone" type="tel" placeholder="(555) 555-5555" required>
-            </label>
-          </div>
-          <div class="form-grid two">
-            <label>ID type
-              <select name="idType" required>
-                <option>Driver's licence</option>
-                <option>Passport</option>
-                <option>Provincial ID</option>
-              </select>
-            </label>
-            <label>ID reference
-              <input name="idReference" type="text" placeholder="Last 4 digits or reference code" required>
-            </label>
-          </div>
-          <label>Proof of work / portfolio link
-            <input name="proofLink" type="url" placeholder="https://instagram.com/yourwork or website">
-          </label>
-          <label>Experience and credentials
-            <textarea name="experience" placeholder="Tell us about your experience, certifications, licenses, insurance, or client history" required></textarea>
-          </label>
-          <label class="check-row">
-            <input name="agreement" type="checkbox" required>
-            I confirm this information is accurate and I agree to follow LocalConnect safety and service standards.
-          </label>
-          <button class="btn primary" type="submit">Submit for verification</button>
-        </form>
-      </section>
-
-      <section class="panel verified-provider-panel hidden" data-verified-provider-panel>
-        <div class="panel-top">
-          <div>
-            <p class="eyebrow">Verification</p>
-            <h2>Provider verified</h2>
-          </div>
-          <span class="role-badge">Verified</span>
-        </div>
-        <p class="fine-print">Your provider account is verified. Keep your profile, availability, and incoming requests up to date.</p>
       </section>
 
     </section>
