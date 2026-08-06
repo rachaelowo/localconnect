@@ -974,6 +974,7 @@ label { display: grid; gap: 8px; color: var(--color-text); font-weight: 800; }
 }
 .provider-verification { margin-top: 24px; }
 .subscription-panel { margin-top: 24px; }
+.subscription-plan-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .check-row {
   display: flex;
   align-items: flex-start;

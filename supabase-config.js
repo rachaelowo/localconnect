@@ -31,15 +31,11 @@ window.LocalConnectDB = (() => {
       const user = getJSON('lc_user', { name: 'Guest', role: 'customer' });
       return { ...user, role: normalizeRole(user.role) };
     }
-    const { data: sessionData } = await client.auth.getUser();
-    const user = sessionData.user;
+    const { data: sessionData } = await client.auth.getSession();
+    const user = sessionData.session?.user;
     if (!user) {
       const savedUser = getJSON('lc_user', { name: 'Guest', role: 'customer' });
-      return {
-        name: savedUser.name || 'Guest',
-        email: savedUser.email || '',
-        role: normalizeRole(savedUser.role)
-      };
+      return { ...savedUser, role: normalizeRole(savedUser.role) };
     }
     const { data: profile } = await client
       .from('profiles')
@@ -347,17 +343,18 @@ window.LocalConnectDB = (() => {
     return data.map(fromProviderProfileRow);
   }
 
-  async function createCheckoutSession() {
+  async function createCheckoutSession(plan = 'quarterly') {
     if (!ready) {
       const profile = getJSON('lc_provider_profile', {});
+      const days = plan === 'monthly' ? 30 : 90;
       setJSON('lc_provider_profile', {
         ...profile,
         subscriptionStatus: 'active',
-        subscriptionCurrentPeriodEnd: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+        subscriptionCurrentPeriodEnd: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
       });
-      return { url: 'dashboard.html?subscription=success' };
+      return { url: 'settings.html?subscription=success' };
     }
-    const { data, error } = await client.functions.invoke('create-checkout-session');
+    const { data, error } = await client.functions.invoke('create-checkout-session', { body: { plan } });
     if (error) throw error;
     return data;
   }

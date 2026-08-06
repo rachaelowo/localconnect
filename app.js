@@ -1,338 +1,5 @@
 const LC = (() => {
-  const providers = [
-    {
-      id: 'sarah-mitchell',
-      name: 'Sarah Mitchell',
-      category: 'Cleaning',
-      title: 'Home cleaning specialist',
-      location: 'Mississauga, ON',
-      price: 35,
-      rating: 4.9,
-      reviews: 128,
-      availability: 'Today',
-      image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80',
-      bio: 'Sarah handles recurring cleans, move-out resets, and deep cleaning for busy households. She brings eco-friendly supplies and confirms the checklist before every job.',
-      services: [
-        { name: 'Standard home cleaning', price: 35, duration: '2 hr' },
-        { name: 'Deep cleaning', price: 55, duration: '3 hr' },
-        { name: 'Move-out cleaning', price: 75, duration: '4 hr' }
-      ],
-      reviewList: [
-        ['Rachel T.', 'Spotless kitchen and bathrooms. Sarah was on time and very easy to coordinate with.'],
-        ['Mina P.', 'Booked a deep clean before guests arrived and the place looked excellent.']
-      ]
-    },
-    {
-      id: 'david-chen',
-      name: 'David Chen',
-      category: 'Tutoring',
-      title: 'Math and science tutor',
-      location: 'Toronto, ON',
-      formats: ['Online', 'In person'],
-      price: 45,
-      rating: 4.8,
-      reviews: 96,
-      availability: 'Tomorrow',
-      image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80',
-      bio: 'David helps middle school, high school, and first-year students build confidence in math, physics, and chemistry with practical lesson plans.',
-      services: [
-        { name: 'High school math tutoring', price: 45, duration: '1 hr' },
-        { name: 'Exam prep session', price: 60, duration: '90 min' },
-        { name: 'Weekly study plan', price: 50, duration: '1 hr' }
-      ],
-      reviewList: [
-        ['Marcus B.', 'Clear explanations and patient coaching. My son finally feels ready for calculus.'],
-        ['Priya S.', 'Great structure and useful homework between sessions.']
-      ]
-    },
-    {
-      id: 'maya-patel',
-      name: 'Maya Patel',
-      category: 'Photography',
-      title: 'Portrait and event photographer',
-      location: 'Brampton, ON',
-      price: 90,
-      rating: 5.0,
-      reviews: 74,
-      availability: 'This week',
-      image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80',
-      bio: 'Maya photographs families, small events, and professional portraits with fast delivery and a calm, organized shooting style.',
-      services: [
-        { name: 'Portrait session', price: 90, duration: '1 hr' },
-        { name: 'Family photos', price: 125, duration: '90 min' },
-        { name: 'Small event coverage', price: 160, duration: '2 hr' }
-      ],
-      reviewList: [
-        ['Angela K.', 'Beautiful photos and relaxed direction. We loved the whole session.'],
-        ['Noah R.', 'Professional, fast, and the gallery was easy to download.']
-      ]
-    },
-    {
-      id: 'omar-wilson',
-      name: 'Omar Wilson',
-      category: 'Lawn & Garden',
-      title: 'Lawn care and garden cleanup',
-      location: 'Etobicoke, ON',
-      price: 40,
-      rating: 4.7,
-      reviews: 61,
-      availability: 'Friday',
-      image: 'https://images.unsplash.com/photo-1599685315640-0e7f3b5f3f1f?auto=format&fit=crop&w=900&q=80',
-      bio: 'Omar offers mowing, seasonal yard cleanup, hedge trimming, and garden refreshes for townhomes and detached homes.',
-      services: [
-        { name: 'Lawn mowing', price: 40, duration: '1 hr' },
-        { name: 'Garden cleanup', price: 65, duration: '2 hr' },
-        { name: 'Hedge trimming', price: 55, duration: '90 min' }
-      ],
-      reviewList: [
-        ['Lisa M.', 'Fast yard cleanup and very fair pricing.'],
-        ['Trevor J.', 'Reliable weekly mowing with great communication.']
-      ]
-    },
-    {
-      id: 'ella-brooks',
-      name: 'Ella Brooks',
-      category: 'Pet Care',
-      title: 'Dog walking and pet sitting',
-      location: 'Toronto, ON',
-      price: 28,
-      rating: 4.9,
-      reviews: 112,
-      availability: 'Today',
-      image: 'https://images.unsplash.com/photo-1601758124510-52d02ddb7cbd?auto=format&fit=crop&w=900&q=80',
-      bio: 'Ella provides dog walks, cat visits, and overnight pet sitting with photo updates and flexible neighbourhood routes.',
-      services: [
-        { name: 'Dog walk', price: 28, duration: '45 min' },
-        { name: 'Cat visit', price: 25, duration: '30 min' },
-        { name: 'Overnight pet sitting', price: 85, duration: 'Night' }
-      ],
-      reviewList: [
-        ['Sofia V.', 'Reliable updates and our dog came home happy.'],
-        ['Ben C.', 'Trusted Ella with our cats for a long weekend. Excellent care.']
-      ]
-    },
-    {
-      id: 'kevin-ng',
-      name: 'Kevin Ng',
-      category: 'Tech Help',
-      title: 'Computer repair and setup',
-      location: 'Mississauga, ON',
-      price: 50,
-      rating: 4.8,
-      reviews: 88,
-      availability: 'Tomorrow',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
-      bio: 'Kevin fixes laptops, removes malware, sets up home Wi-Fi, and helps families get devices running smoothly again.',
-      services: [
-        { name: 'Laptop tune-up', price: 50, duration: '1 hr' },
-        { name: 'Home Wi-Fi setup', price: 65, duration: '90 min' },
-        { name: 'Virus removal', price: 70, duration: '90 min' }
-      ],
-      reviewList: [
-        ['Grace H.', 'Solved our Wi-Fi dead zones and explained everything clearly.'],
-        ['Tom W.', 'Laptop is much faster now. Quick and professional.']
-      ]
-    },
-    {
-      id: 'nia-cole',
-      name: 'Nia Cole',
-      category: 'Makeup',
-      title: 'Makeup artist for events and photos',
-      location: 'Toronto, ON',
-      price: 70,
-      rating: 4.9,
-      reviews: 83,
-      availability: 'This week',
-      image: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
-      bio: 'Nia creates soft glam, bridal looks, event makeup, and camera-ready makeup for photoshoots. She can travel locally or host appointments from her studio.',
-      services: [
-        { name: 'Soft glam makeup', price: 70, duration: '75 min' },
-        { name: 'Bridal makeup trial', price: 95, duration: '90 min' },
-        { name: 'Photoshoot makeup', price: 85, duration: '90 min' }
-      ],
-      reviewList: [
-        ['Jasmine R.', 'My makeup lasted all night and photographed beautifully.'],
-        ['Talia M.', 'Calm, clean, professional, and exactly the look I wanted.']
-      ]
-    },
-    {
-      id: 'amari-james',
-      name: 'Amari James',
-      category: 'Hair',
-      title: 'Mobile hairstylist and braider',
-      location: 'Brampton, ON',
-      price: 65,
-      rating: 4.8,
-      reviews: 109,
-      availability: 'Tomorrow',
-      image: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
-      bio: 'Amari offers blowouts, protective styles, trims, and event styling with a focus on healthy hair and clear appointment timing.',
-      services: [
-        { name: 'Blowout and style', price: 65, duration: '90 min' },
-        { name: 'Braids consultation', price: 40, duration: '45 min' },
-        { name: 'Event hairstyling', price: 95, duration: '2 hr' }
-      ],
-      reviewList: [
-        ['Monique S.', 'Clean parts, neat style, and very gentle.'],
-        ['Arielle P.', 'Booked for an event and got compliments all night.']
-      ]
-    },
-    {
-      id: 'lena-ross',
-      name: 'Lena Ross',
-      category: 'Nails',
-      title: 'Gel nails and nail art',
-      location: 'Mississauga, ON',
-      price: 45,
-      rating: 4.9,
-      reviews: 71,
-      availability: 'Today',
-      image: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
-      bio: 'Lena provides gel manicures, structured overlays, simple nail art, and soak-offs from a clean home studio.',
-      services: [
-        { name: 'Gel manicure', price: 45, duration: '1 hr' },
-        { name: 'Structured gel overlay', price: 65, duration: '90 min' },
-        { name: 'Nail art add-on', price: 25, duration: '30 min' }
-      ],
-      reviewList: [
-        ['Kim A.', 'Perfect shape and the polish lasted weeks.'],
-        ['Danielle F.', 'Loved the detail on my nail art.']
-      ]
-    },
-    {
-      id: 'kiara-banks',
-      name: 'Kiara Banks',
-      category: 'Lash Tech',
-      title: 'Lash extensions and fills',
-      location: 'Mississauga, ON',
-      price: 75,
-      rating: 4.9,
-      reviews: 68,
-      availability: 'This week',
-      image: 'https://images.unsplash.com/photo-1560066984-138dadb4c0357?auto=format&fit=crop&w=900&q=80',
-      bio: 'Kiara offers classic, hybrid, and volume lash sets with clean application, careful isolation, and aftercare guidance.',
-      services: [
-        { name: 'Classic lash set', price: 75, duration: '2 hr' },
-        { name: 'Hybrid lash set', price: 95, duration: '2 hr' },
-        { name: 'Lash fill', price: 55, duration: '75 min' }
-      ],
-      reviewList: [
-        ['Brianna C.', 'My lashes looked full but still natural.'],
-        ['Naomi W.', 'Clean setup and great retention after two weeks.']
-      ]
-    },
-    {
-      id: 'marcus-king',
-      name: 'Marcus King',
-      category: 'Barber',
-      title: 'Cuts, fades, and beard grooming',
-      location: 'Etobicoke, ON',
-      price: 38,
-      rating: 4.7,
-      reviews: 64,
-      availability: 'Friday',
-      image: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=80',
-      bio: 'Marcus handles sharp fades, classic cuts, lineups, and beard trims with mobile appointments available in the west end.',
-      services: [
-        { name: 'Fade haircut', price: 38, duration: '45 min' },
-        { name: 'Beard trim', price: 22, duration: '25 min' },
-        { name: 'Cut and beard combo', price: 55, duration: '1 hr' }
-      ],
-      reviewList: [
-        ['Jay V.', 'Clean fade and on time.'],
-        ['Owen D.', 'Great attention to detail on the beard lineup.']
-      ]
-    },
-    {
-      id: 'sofia-mendes',
-      name: 'Sofia Mendes',
-      category: 'Massage',
-      title: 'Mobile relaxation massage',
-      location: 'Toronto, ON',
-      price: 80,
-      rating: 4.9,
-      reviews: 58,
-      availability: 'This week',
-      image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=900&q=80',
-      bio: 'Sofia offers relaxation and wellness massage for stress relief and recovery. She brings a portable table for mobile bookings.',
-      services: [
-        { name: 'Relaxation massage', price: 80, duration: '1 hr' },
-        { name: 'Deep tissue massage', price: 95, duration: '75 min' },
-        { name: 'Post-workout recovery', price: 90, duration: '1 hr' }
-      ],
-      reviewList: [
-        ['Rina K.', 'Professional setup and very relaxing session.'],
-        ['Daniel C.', 'Helped a lot with shoulder tension.']
-      ]
-    },
-    {
-      id: 'travis-bell',
-      name: 'Travis Bell',
-      category: 'Personal Training',
-      title: 'Strength and fitness coach',
-      location: 'Mississauga, ON',
-      formats: ['Online', 'In person'],
-      price: 60,
-      rating: 4.8,
-      reviews: 52,
-      availability: 'Tomorrow',
-      image: 'https://images.unsplash.com/photo-1571019613914-85f342c6a11e?auto=format&fit=crop&w=900&q=80',
-      bio: 'Travis builds beginner-friendly strength plans, mobility routines, and accountability programs online or in person.',
-      services: [
-        { name: 'Personal training session', price: 60, duration: '1 hr' },
-        { name: 'Fitness assessment', price: 45, duration: '45 min' },
-        { name: 'Online coaching plan', price: 75, duration: 'Weekly' }
-      ],
-      reviewList: [
-        ['Hannah L.', 'Clear plan and great form corrections.'],
-        ['Samir N.', 'Helped me stay consistent without overdoing it.']
-      ]
-    },
-    {
-      id: 'andre-miles',
-      name: 'Andre Miles',
-      category: 'Handyman',
-      title: 'Repairs, mounting, and assembly',
-      location: 'Brampton, ON',
-      price: 55,
-      rating: 4.8,
-      reviews: 91,
-      availability: 'Today',
-      image: 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=900&q=80',
-      bio: 'Andre helps with furniture assembly, wall mounting, minor repairs, caulking, and small household fixes.',
-      services: [
-        { name: 'Furniture assembly', price: 55, duration: '1 hr' },
-        { name: 'TV wall mounting', price: 85, duration: '90 min' },
-        { name: 'Minor home repairs', price: 60, duration: '1 hr' }
-      ],
-      reviewList: [
-        ['Patricia G.', 'Mounted shelves perfectly and cleaned up after.'],
-        ['Eli B.', 'Fast assembly and fair pricing.']
-      ]
-    },
-    {
-      id: 'chloe-adams',
-      name: 'Chloe Adams',
-      category: 'Moving Help',
-      title: 'Packing and small move help',
-      location: 'Toronto, ON',
-      price: 50,
-      rating: 4.7,
-      reviews: 77,
-      availability: 'This week',
-      image: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?auto=format&fit=crop&w=900&q=80',
-      bio: 'Chloe helps with packing, condo moves, loading, unloading, and organizing small spaces after a move.',
-      services: [
-        { name: 'Packing help', price: 50, duration: '1 hr' },
-        { name: 'Load and unload help', price: 60, duration: '1 hr' },
-        { name: 'Move-in organizing', price: 55, duration: '1 hr' }
-      ],
-      reviewList: [
-        ['Melissa T.', 'Made our condo move much less stressful.'],
-        ['Ryan P.', 'Careful with boxes and very efficient.']
-      ]
-    }
-  ];
+  const providers = [];
 
   const categories = [
     'Cleaning',
@@ -668,9 +335,15 @@ const LC = (() => {
       const count = providers.filter(provider => provider.category === category).length;
       return `<a class="category-card" href="services.html?category=${encodeURIComponent(category)}"><strong>${category}</strong><span>${count} provider${count === 1 ? '' : 's'} available</span></a>`;
     }).join('');
-    $('[data-featured-providers]').innerHTML = providers.slice(0, 3).map(card).join('');
-    const openings = providers.map(provider => `${provider.name}: ${provider.availability}`).join(' | ');
-    $('[data-next-opening]').textContent = openings.split(' | ')[0];
+    $('[data-featured-providers]').innerHTML = providers.length
+      ? providers.slice(0, 3).map(card).join('')
+      : '<div class="empty">No providers have joined yet. Check back soon, or <a href="login.html?mode=register">sign up as a provider</a>.</div>';
+    if (providers.length) {
+      const openings = providers.map(provider => `${provider.name}: ${provider.availability}`).join(' | ');
+      $('[data-next-opening]').textContent = openings.split(' | ')[0];
+    } else {
+      $('[data-next-opening]').textContent = 'New providers joining soon';
+    }
   }
 
   function initServices() {
@@ -828,11 +501,19 @@ const LC = (() => {
     $('[data-active-summary]').textContent = summaryParts.length
       ? `Filtered by ${summaryParts.join(', ')}.`
       : 'Showing trusted providers near you.';
-    $('[data-results]').innerHTML = results.length ? results.map(card).join('') : '<div class="empty">No providers match those filters. Try clearing one filter.</div>';
+    $('[data-results]').innerHTML = results.length ? results.map(card).join('') : (
+      providers.length
+        ? '<div class="empty">No providers match those filters. Try clearing one filter.</div>'
+        : '<div class="empty">No providers have joined yet. Check back soon, or <a href="login.html?mode=register">sign up as a provider</a>.</div>'
+    );
   }
 
   function initProvider() {
     const provider = providerById(params.get('id') || localStorage.getItem('lc_selected_provider'));
+    if (!provider) {
+      $('.profile-layout').innerHTML = '<div class="empty">This provider could not be found. <a href="services.html">Browse providers</a></div>';
+      return;
+    }
     localStorage.setItem('lc_selected_provider', provider.id);
     $('[data-provider-image]').src = provider.image;
     $('[data-provider-image]').alt = provider.title;
@@ -1099,12 +780,16 @@ const LC = (() => {
   }
 
   function initBooking() {
+    if (!providers.length) {
+      $('.booking-layout').innerHTML = '<div class="empty">No providers are available to book yet. <a href="services.html">Browse providers</a></div>';
+      return;
+    }
     const providerSelect = $('[data-booking-provider]');
     const serviceSelect = $('[data-booking-service]');
     const form = $('[data-booking-form]');
     const authNote = $('[data-booking-auth-note]');
     providerSelect.innerHTML = providers.map(provider => `
-      <option value="${escapeHtml(provider.id)}">${escapeHtml(provider.name)}${provider.userId ? '' : ' (sample)'}</option>
+      <option value="${escapeHtml(provider.id)}">${escapeHtml(provider.name)}</option>
     `).join('');
     providerSelect.value = localStorage.getItem('lc_selected_provider') || providers[0].id;
     form.date.min = today();
@@ -1148,10 +833,6 @@ const LC = (() => {
       }
       if (normalizeRole(user.role) !== 'customer') {
         showToast(`Please use a customer account to book services. Current role: ${user.role || 'unknown'}.`);
-        return;
-      }
-      if (db.isSupabaseEnabled && !provider.userId) {
-        showToast('This sample provider cannot receive real requests. Choose a verified public provider account.');
         return;
       }
       if (!isProviderAvailableAt(provider, data.date, data.time)) {
@@ -1347,30 +1028,6 @@ const LC = (() => {
       initProviderDashboard(user);
       return;
     }
-    $('[data-seed-bookings]').addEventListener('click', async () => {
-      const sample = {
-        id: `BK-${Date.now()}`,
-        providerId: providers[0].id,
-        providerName: providers[0].name,
-        serviceName: providers[0].services[0].name,
-        price: providers[0].services[0].price,
-        date: today(),
-        time: '2:00 PM',
-        customerName: user.name,
-        email: user.email || 'demo@localconnect.ca',
-        address: '123 Demo Street, Mississauga',
-        notes: 'Sample booking',
-        status: 'Request sent',
-        paymentMethod: 'Pay after service',
-        paymentStatus: 'Unpaid'
-      };
-      try {
-        await db.createBooking(sample);
-        renderDashboard();
-      } catch (error) {
-        showToast(error.message, { type: 'error' });
-      }
-    });
     $('[data-chat-close]').addEventListener('click', closeChat);
     $('[data-chat-form]').addEventListener('submit', sendChatMessage);
     $('[data-refresh-customer-inbox]')?.addEventListener('click', renderCustomerInbox);
@@ -1462,13 +1119,15 @@ const LC = (() => {
     } else if (subscriptionParam === 'cancelled') {
       showToast('Checkout cancelled. You can subscribe anytime from this dashboard.');
     }
-    $('[data-subscribe-button]')?.addEventListener('click', async () => {
-      try {
-        const { url } = await db.createCheckoutSession();
-        window.location.href = url;
-      } catch (error) {
-        showToast(error.message, { type: 'error' });
-      }
+    $$('[data-subscribe-button]').forEach(button => {
+      button.addEventListener('click', async () => {
+        try {
+          const { url } = await db.createCheckoutSession(button.dataset.subscribeButton);
+          window.location.href = url;
+        } catch (error) {
+          showToast(error.message, { type: 'error' });
+        }
+      });
     });
     $('[data-manage-billing-button]')?.addEventListener('click', async () => {
       try {

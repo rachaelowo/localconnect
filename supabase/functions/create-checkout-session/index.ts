@@ -23,6 +23,17 @@ Deno.serve(async req => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) throw new Error('Not authenticated');
 
+    let plan = 'quarterly';
+    try {
+      const body = await req.json();
+      if (body?.plan === 'monthly') plan = 'monthly';
+    } catch {
+      // No body sent — default to quarterly.
+    }
+    const priceId = plan === 'monthly'
+      ? Deno.env.get('STRIPE_PRICE_ID_MONTHLY')!
+      : Deno.env.get('STRIPE_PRICE_ID')!;
+
     const { data: profile } = await supabase
       .from('provider_profiles')
       .select('stripe_customer_id')
@@ -49,11 +60,11 @@ Deno.serve(async req => {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
-      line_items: [{ price: Deno.env.get('STRIPE_PRICE_ID')!, quantity: 1 }],
-      success_url: `${siteUrl}/dashboard.html?subscription=success`,
-      cancel_url: `${siteUrl}/dashboard.html?subscription=cancelled`,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${siteUrl}/settings.html?subscription=success`,
+      cancel_url: `${siteUrl}/settings.html?subscription=cancelled`,
       client_reference_id: user.id,
-      subscription_data: { metadata: { supabase_user_id: user.id } },
+      subscription_data: { metadata: { supabase_user_id: user.id, plan } },
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
