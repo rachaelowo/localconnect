@@ -532,7 +532,7 @@ const LC = (() => {
     $('[data-review-list]').innerHTML = provider.reviewList.map(([name, text]) => `<div class="review-row"><strong>${name}</strong><span class="rating">${provider.rating.toFixed(1)} rating</span><p>${text}</p></div>`).join('');
     const serviceSelect = $('[data-widget-service]');
     serviceSelect.innerHTML = provider.services.map(service => `<option>${service.name}</option>`).join('');
-    $('[data-widget-format-field]').classList.toggle('hidden', provider.category !== 'Tutoring');
+    $('[data-widget-format-field]').classList.toggle('hidden', !provider.formats || provider.formats.length < 2);
     $('[data-widget-date]').min = today();
     $('[data-widget-date]').value = nextAvailableDate(provider);
     populateTimeOptions($('[data-widget-time]'), provider, localStorage.getItem('lc_selected_time'));
@@ -775,7 +775,7 @@ const LC = (() => {
     localStorage.setItem('lc_selected_service', serviceName);
     localStorage.setItem('lc_selected_date', date);
     localStorage.setItem('lc_selected_time', time);
-    if (provider.category === 'Tutoring') localStorage.setItem('lc_selected_format', $('[data-widget-format]').value);
+    if (provider.formats && provider.formats.length > 1) localStorage.setItem('lc_selected_format', $('[data-widget-format]').value);
     location.href = 'booking.html';
   }
 
@@ -847,7 +847,7 @@ const LC = (() => {
         price: service.price,
         date: data.date,
         time: data.time,
-        sessionFormat: provider.category === 'Tutoring' ? data.sessionFormat : '',
+        sessionFormat: provider.formats && provider.formats.length > 1 ? data.sessionFormat : '',
         customerName: data.customerName,
         email: data.email,
         address: data.address,
@@ -930,7 +930,7 @@ const LC = (() => {
     $('[data-summary-title]').textContent = service.name;
     $('[data-summary-details]').innerHTML = `
       <div class="summary-row"><span>Provider</span><strong>${escapeHtml(provider.name)}</strong></div>
-      ${provider.category === 'Tutoring' ? `<div class="summary-row"><span>Format</span><strong>${escapeHtml(form.sessionFormat.value)}</strong></div>` : ''}
+      ${provider.formats && provider.formats.length > 1 ? `<div class="summary-row"><span>Format</span><strong>${escapeHtml(form.sessionFormat.value)}</strong></div>` : ''}
       <div class="summary-row"><span>When</span><strong>${form.date.value || 'Pick a date'} at ${form.time.value}</strong></div>
       <div class="summary-row"><span>Availability</span><strong>${availabilityLabel(provider)}</strong></div>
       <div class="summary-row"><span>Payment</span><strong>${escapeHtml(form.paymentMethod?.value || 'Pay after service')}</strong></div>
@@ -944,7 +944,7 @@ const LC = (() => {
     const row = $('[data-format-field]');
     if (!form || !row) return;
     const provider = providerById(form.providerId.value);
-    row.classList.toggle('hidden', provider.category !== 'Tutoring');
+    row.classList.toggle('hidden', !provider.formats || provider.formats.length < 2);
   }
 
   function initLogin() {
