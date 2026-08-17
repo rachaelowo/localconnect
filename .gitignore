@@ -3,4 +3,3 @@
 supabase/.env.local
 supabase/.temp/
 supabase-schema.sql
-logo.svg
